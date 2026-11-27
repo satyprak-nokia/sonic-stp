@@ -2872,11 +2872,16 @@ void mstpmgr_update_vlan_port_mask(void *msg)
     {
         port_id = stp_intf_get_port_id_by_name(port_list[port_count].intf_name);
 
-        if(port_id == BAD_PORT_ID)
+        if(port_id == BAD_PORT_ID || port_id >= g_max_stp_port)
+            continue;
+
+        /* Do not record the member if the per-port VLAN DB slot is missing.
+         * That is the SIGSEGV path: EthernetN exists in the name DB but
+         * g_mstp_port_vlan_db[port] was never allocated. */
+        if (!mstpdata_update_port_vlan(port_id, pmsg->vlan_id, pmsg->add))
             continue;
 
         set_mask_bit(port_mask, port_id);
-        mstpdata_update_port_vlan(port_id, pmsg->vlan_id, pmsg->add);
 
         if(port_list[port_count].tagging_mode == 0)
             mstpdata_update_untag_vlan_for_port(port_id, pmsg->vlan_id);
